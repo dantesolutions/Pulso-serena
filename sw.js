@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pulso-serena-v1';
+const CACHE_NAME = 'pulso-serena-v2';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -48,20 +48,21 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Navigation requests: serve cached app shell fast, fallback to network then index.html
+  // Navigation requests (index.html): network-first so updates apply right away,
+  // falling back instantly to cache when offline.
   if (req.mode === 'navigate') {
     event.respondWith(
-      caches.match('./index.html').then((cached) => {
-        if (cached) {
-          fetch(req).then((networkRes) => {
-            if (networkRes && networkRes.ok) {
-              caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', networkRes.clone()));
-            }
-          }).catch(() => {});
-          return cached;
-        }
-        return fetch(req).catch(() => caches.match('./'));
-      })
+      fetch(req)
+        .then((networkRes) => {
+          if (networkRes && networkRes.ok) {
+            const copy = networkRes.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put('./index.html', copy);
+            });
+          }
+          return networkRes;
+        })
+        .catch(() => caches.match('./index.html').then((cached) => cached || caches.match('./')))
     );
     return;
   }
