@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#05070a" />
+  <meta name="background-color" content="#05070a" />
+  <meta name="description" content="Temporizador de meditación y respiración consciente offline con avisos sonoros de cuenco, vibración y modo OLED." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Pulso Serena" />
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+
+  <title>Pulso Serena</title>
+  <style>
+    :root {
+      --bg: #05070a;
+      --surface: #0e131a;
+      --surface-2: #151c26;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(100, 210, 198, 0.35);
+      --text: #eef3f7;
+      --muted: #8fa0b2;
+      --accent: #64d2c6;
+      --accent-soft: rgba(100, 210, 198, 0.14);
+      --phase-inhale: #64d2c6;
+      --phase-hold: #8fb8ff;
+      --phase-exhale: #b39df5;
+      --phase-rest: #60738a;
+      --danger: #e57a7a;
+      --ok: #6bd49b;
+      --radius: 18px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100dvh;
+      overflow-x: hidden;
+      overscroll-behavior: none;
+    }
+
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(env(safe-area-inset-bottom) + 24px);
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 18px 18px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 2px 6px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: radial-gradient(circle at 42% 38%, rgba(100,210,198,0.28), rgba(100,210,198,0.04) 70%);
+      border: 1px solid rgba(100,210,198,0.28);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 14px rgba(100, 210, 198, 0.7);
+    }
+
+    h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .status-pill {
+      font-size: 0.7rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #6c7a89;
+    }
+
+    .status-pill.ready .dot {
+      background: var(--ok);
+      box-shadow: 0 0 8px rgba(107, 212, 155, 0.6);
+    }
+
+    .install-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(135deg, rgba(100,210,198,0.14), rgba(143,184,255,0.08));
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+
+    .install-banner.show {
+      display: flex;
+    }
+
+    .install-banner .txt {
+      font-size: 0.84rem;
+      line-height: 1.3;
+    }
+
+    .install-banner .txt strong {
+      display: block;
+      font-size: 0.9rem;
+      margin-bottom: 2px;
+    }
+
+    .btn-install {
+      background: var(--accent);
+      color: #05070a;
+      border: none;
+      border-radius: 12px;
+      padding: 9px 14px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .card-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 0 0 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chips {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 4px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 44px;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .custom-min-row {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+    }
+
+    .stepper button {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: none;
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      font-size: 1.15rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .stepper button:active {
+      background: rgba(100,210,198,0.22);
+    }
+
+    .stepper span {
+      min-width: 52px;
+      text-align: center;
+      font-weight: 600;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .preset-btn {
+      text-align: left;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 12px;
+      color: var(--text);
+      cursor: pointer;
+      min-height: 58px;
+      transition: all 0.15s;
+    }
+
+    .preset-btn .pname {
+      display: block;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .preset-btn .pdesc {
+      display: block;
+      color: var(--muted);
+      font-size: 0.74rem;
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .preset-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .preset-btn.active .pname {
+      color: var(--accent);
+    }
+
+    .phase-bars {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .phase-chip {
+      border-radius: 12px;
+      padding: 8px 6px;
+      text-align: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .phase-chip.ping {
+      transform: scale(1.04);
+      border-color: var(--accent);
+      box-shadow: 0 0 12px rgba(100,210,198,0.35);
+    }
+
+    .phase-chip .plabel {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .phase-chip .psec {
+      display: block;
+      font-size: 0.96rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .phase-chip[data-phase="inhale"] .psec { color: var(--phase-inhale); }
+    .phase-chip[data-phase="hold"] .psec { color: var(--phase-hold); }
+    .phase-chip[data-phase="exhale"] .psec { color: var(--phase-exhale); }
+    .phase-chip[data-phase="rest"] .psec { color: var(--phase-rest); }
+
+    .custom-phases {
+      margin-top: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .custom-phases.show {
+      display: flex;
+    }
+
+    .custom-phase-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.86rem;
+    }
+
+    .sound-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.9rem;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      cursor: pointer;
+      background: #232c38;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #d7e2ec;
+      transition: 0.2s;
+    }
+
+    .switch input:checked + .slider {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+      background: var(--accent);
+    }
+
+    .timbre-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .timbre-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 11px;
+      padding: 9px 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 40px;
+    }
+
+    .timbre-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .range-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      height: 6px;
+      cursor: pointer;
+    }
+
+    .btn-ghost {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 46px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn-ghost:active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .btn-start {
+      width: 100%;
+      border: none;
+      border-radius: 18px;
+      padding: 17px 20px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: #05070a;
+      background: linear-gradient(135deg, #74e0d4, #52bdae);
+      box-shadow: 0 10px 30px rgba(82, 189, 174, 0.24);
+      cursor: pointer;
+      min-height: 58px;
+      transition: transform 0.12s;
+    }
+
+    .btn-start:active {
+      transform: scale(0.985);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .stat-box .val {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-box .lbl {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+    }
+
+    .history-item .meta {
+      color: var(--muted);
+      font-size: 0.73rem;
+      margin-top: 2px;
+    }
+
+    .history-empty {
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-align: center;
+      padding: 14px 6px;
+    }
+
+    .link-danger {
+      background: none;
+      border: none;
+      color: var(--danger);
+      font-size: 0.73rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .cycle-summary {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.73rem;
+      color: var(--muted);
+      line-height: 1.45;
+      padding: 4px 8px 0;
+    }
+
+    /* Fullscreen Meditation Overlay */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: #030406;
+      z-index: 100;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(env(safe-area-inset-top) + 20px) 22px calc(env(safe-area-inset-bottom) + 28px);
+      transition: background-color 0.4s ease;
+    }
+
+    .overlay.active {
+      display: flex;
+    }
+
+    .overlay-top {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-variant-numeric: tabular-nums;
+      transition: opacity 0.4s ease;
+    }
+
+    .session-timer {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .cycle-counter {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .dim-btn {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .orb-stage {
+      position: relative;
+      width: 264px;
+      height: 264px;
+      display: grid;
+      place-items: center;
+      transition: opacity 0.5s ease;
+    }
+
+    .orb-ring-outer {
+      position: absolute;
+      width: 248px;
+      height: 248px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(100, 210, 198, 0.22);
+    }
+
+    .orb-ring-mid {
+      position: absolute;
+      width: 204px;
+      height: 204px;
+      border-radius: 50%;
+      border: 2px solid rgba(100, 210, 198, 0.32);
+      transform: scale(0.72);
+      transition: border-color 0.4s ease;
+      will-change: transform;
+    }
+
+    .orb-core {
+      position: absolute;
+      width: 170px;
+      height: 170px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 42% 38%, rgba(100,210,198,0.42), rgba(100,210,198,0.12) 60%, rgba(100,210,198,0.02));
+      box-shadow: 0 0 60px rgba(100, 210, 198, 0.18);
+      transform: scale(0.62);
+      transition: background 0.4s ease, box-shadow 0.4s ease;
+      will-change: transform;
+    }
+
+    .orb-readout {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .phase-name {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin-bottom: 6px;
+    }
+
+    .phase-sec-big {
+      font-size: 2.9rem;
+      font-weight: 300;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .phase-hint {
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .overlay-controls {
+      width: 100%;
+      max-width: 360px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      transition: opacity 0.4s ease;
+    }
+
+    .ctrl-btn {
+      border-radius: 16px;
+      padding: 15px 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 52px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .ctrl-btn.end {
+      color: var(--danger);
+      border-color: rgba(229, 122, 122, 0.28);
+    }
+
+    .dim-overlay-hint {
+      position: absolute;
+      inset: 0;
+      background: #000000;
+      z-index: 120;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .dim-overlay-hint.show {
+      display: flex;
+    }
+
+    .dim-phase-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      opacity: 0.35;
+      transition: background-color 0.4s, transform 0.8s ease;
+    }
+
+    .dim-txt {
+      font-size: 0.78rem;
+      color: rgba(255,255,255,0.22);
+      letter-spacing: 0.04em;
+    }
+
+    /* Completion modal */
+    .finish-view {
+      position: fixed;
+      inset: 0;
+      background: #040609;
+      z-index: 130;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 22px;
+      text-align: center;
+    }
+
+    .finish-view.active {
+      display: flex;
+    }
+
+    .finish-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 22px;
+      padding: 26px 20px;
+    }
+
+    .finish-card h2 {
+      margin: 0 0 8px;
+      font-size: 1.4rem;
+      color: var(--accent);
+    }
+
+    .finish-card p {
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.5;
+      margin: 0 0 18px;
+    }
+
+    .cooldown-pill {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mood-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .mood-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
+    .mood-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    @media (max-width: 360px) {
+      .chips { grid-template-columns: repeat(3, 1fr); }
+      .phase-bars { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-icon"><div class="brand-dot"></div></div>
+        <div>
+          <h1>Pulso Serena</h1>
+          <div class="subtitle">Respiración guiada sin distracciones</div>
+        </div>
+      </div>
+      <div class="status-pill" id="swStatus" title="Estado de modo offline">
+        <span class="dot"></span>
+        <span id="swStatusText">Web</span>
+      </div>
+    </header>
+
+    <section class="install-banner" id="installBanner">
+      <div class="txt">
+        <strong>Instalar como app</strong>
+        Ábrela a pantalla completa y úsala sin internet.
+      </div>
+      <button class="btn-install" id="btnInstall" type="button">Instalar</button>
+    </section>
+
+    <section class="card">
+      <div class="card-title">
+        <span>Duración de la sesión</span>
+        <span id="durationSummary">5 min</span>
+      </div>
+      <div class="chips" id="durationChips">
+        <button class="chip" data-min="3" type="button">3m</button>
+        <button class="chip active" data-min="5" type="button">5m</button>
+        <button class="chip" data-min="10" type="button">10m</button>
+        <button class="chip" data-min="15" type="button">15m</button>
+        <button class="chip" data-min="20" type="button">20m</button>
+      </div>
+      <div class="custom-min-row">
+        <span>Ajuste fino</span>
+        <div class="stepper">
+          <button type="button" id="minMinus" aria-label="Restar un minuto">−</button>
+          <span id="minDisplay">5 min</span>
+          <button type="button" id="minPlus" aria-label="Sumar un minuto">+</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">
+        <span>Ritmo de respiración</span>
+        <span id="patternLabel">Caja</span>
+      </div>
+      <div class="preset-grid" id="presetGrid">
+        <button class="preset-btn active" data-preset="box" type="button">
+          <span class="pname">Caja (4-4-4-4)</span>
+          <span class="pdesc">Inhala · Retén · Exhala · Vacío</span>
+        </button>
+        <button class="preset-btn" data-preset="tri" type="button">
+          <span class="pname">Triángulo (4-4-4)</span>
+          <span class="pdesc">Inhala · Retén · Exhala</span>
+        </button>
+        <button class="preset-btn" data-preset="calm" type="button">
+          <span class="pname">Calma (4-7-8)</span>
+          <span class="pdesc">Exhalación larga para soltar</span>
+        </button>
+        <button class="preset-btn" data-preset="custom" type="button">
+          <span class="pname">Personalizado</span>
+          <span class="pdesc">Elige tus propios segundos</span>
+        </button>
+      </div>
+
+      <div class="phase-bars" id="phaseBars">
+        <button class="phase-chip" data-phase="inhale" type="button" title="Toca para escuchar este aviso">
+          <span class="plabel">Inhala</span>
+          <span class="psec" id="barInhale">4s</span>
+        </button>
+        <button class="phase-chip" data-phase="hold" type="button" title="Toca para escuchar este aviso">
+          <span class="plabel">Retiene</span>
+          <span class="psec" id="barHold">4s</span>
+        </button>
+        <button class="phase-chip" data-phase="exhale" type="button" title="Toca para escuchar este aviso">
+          <span class="plabel">Exhala</span>
+          <span class="psec" id="barExhale">4s</span>
+        </button>
+        <button class="phase-chip" data-phase="rest" type="button" title="Toca para escuchar este aviso">
+          <span class="plabel">Vacío</span>
+          <span class="psec" id="barRest">4s</span>
+        </button>
+      </div>
+      <div class="cycle-summary" id="cycleSummary">Un ciclo dura 16 s · ~18 ciclos en 5 min</div>
+
+      <div class="custom-phases" id="customPhases">
+        <div class="custom-phase-row">
+          <span>Inhalar</span>
+          <div class="stepper">
+            <button type="button" data-p="inhale" data-d="-1">−</button>
+            <span id="cInhale">4 s</span>
+            <button type="button" data-p="inhale" data-d="1">+</button>
+          </div>
+        </div>
+        <div class="custom-phase-row">
+          <span>Retener (lleno)</span>
+          <div class="stepper">
+            <button type="button" data-p="hold" data-d="-1">−</button>
+            <span id="cHold">4 s</span>
+            <button type="button" data-p="hold" data-d="1">+</button>
+          </div>
+        </div>
+        <div class="custom-phase-row">
+          <span>Exhalar</span>
+          <div class="stepper">
+            <button type="button" data-p="exhale" data-d="-1">−</button>
+            <span id="cExhale">4 s</span>
+            <button type="button" data-p="exhale" data-d="1">+</button>
+          </div>
+        </div>
+        <div class="custom-phase-row">
+          <span>Retener (vacío)</span>
+          <div class="stepper">
+            <button type="button" data-p="rest" data-d="-1">−</button>
+            <span id="cRest">4 s</span>
+            <button type="button" data-p="rest" data-d="1">+</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card sound-controls">
+      <div class="card-title" style="margin-bottom: 2px;">
+        <span>Avisos sensoriales</span>
+      </div>
+
+      <div class="row-between">
+        <span>Sonido guía (tonos distintos)</span>
+        <label class="switch">
+          <input type="checkbox" id="toggleAudio" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="timbre-row" id="timbreRow">
+        <button class="timbre-btn active" data-timbre="bowl" type="button">Cuenco</button>
+        <button class="timbre-btn" data-timbre="bell" type="button">Campana</button>
+        <button class="timbre-btn" data-timbre="pulse" type="button">Pulso suave</button>
+      </div>
+
+      <div class="range-wrap">
+        <span style="font-size:0.8rem; color:var(--muted); min-width:58px;">Volumen</span>
+        <input type="range" id="volumeRange" min="5" max="100" value="65" />
+        <span id="volumeLabel" style="font-size:0.8rem; color:var(--text); min-width:34px; text-align:right; font-variant-numeric:tabular-nums;">65%</span>
+      </div>
+
+      <div class="row-between">
+        <span>Vibración sutil al cambiar</span>
+        <label class="switch">
+          <input type="checkbox" id="toggleVibrate" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="row-between">
+        <span>Mantener pantalla encendida</span>
+        <label class="switch">
+          <input type="checkbox" id="toggleWake" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <button class="btn-ghost" id="btnTestSounds" type="button">Probar sonidos de cada fase</button>
+    </section>
+
+    <button class="btn-start" id="btnStart" type="button">Iniciar sesión</button>
+
+    <section class="card">
+      <div class="card-title">
+        <span>Tu progreso local</span>
+        <button class="link-danger" id="btnClearHistory" type="button" style="display:none;">Limpiar</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="val" id="statSessions">0</div>
+          <div class="lbl">Sesiones</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="statMinutes">0</div>
+          <div class="lbl">Minutos</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="statStreak">0</div>
+          <div class="lbl">Racha (días)</div>
+        </div>
+      </div>
+      <div class="history-list" id="historyList">
+        <div class="history-empty">Aún no hay sesiones registradas. Todo se guarda solo en tu teléfono.</div>
+      </div>
+    </section>
+
+    <p class="footer-note" id="envNote">
+      Toca cualquier cuadro de fase arriba (Inhala, Retiene, Exhala, Vacío) para escuchar su sonido antes de cerrar los ojos.
+    </p>
+  </main>
+
+  <!-- Active Meditation Overlay -->
+  <div class="overlay" id="sessionOverlay" role="dialog" aria-modal="true" aria-label="Sesión de meditación activa">
+    <div class="overlay-top">
+      <div>
+        <div class="session-timer" id="sessionTimer">05:00</div>
+        <div class="cycle-counter" id="cycleCounter">Ciclo 1</div>
+      </div>
+      <button class="dim-btn" id="btnDim" type="button">Modo OLED negro</button>
+    </div>
+
+    <div class="orb-stage">
+      <div class="orb-ring-outer"></div>
+      <div class="orb-ring-mid" id="orbMid"></div>
+      <div class="orb-core" id="orbCore"></div>
+      <div class="orb-readout">
+        <div class="phase-name" id="phaseName">Prepárate</div>
+        <div class="phase-sec-big" id="phaseSecBig">3</div>
+        <div class="phase-hint" id="phaseHint">Acomoda la espalda</div>
+      </div>
+    </div>
+
+    <div class="overlay-controls">
+      <button class="ctrl-btn" id="btnPause" type="button">Pausar</button>
+      <button class="ctrl-btn end" id="btnEnd" type="button">Terminar</button>
+    </div>
+
+    <div class="dim-overlay-hint" id="dimCurtain">
+      <div class="dim-phase-dot" id="dimDot"></div>
+      <div class="dim-txt">Toca la pantalla para iluminar</div>
+    </div>
+  </div>
+
+  <!-- Completion Screen -->
+  <div class="finish-view" id="finishView" role="dialog" aria-modal="true">
+    <div class="finish-card">
+      <h2>Sesión completada</h2>
+      <p id="finishSummary">Completaste 5 minutos.</p>
+      <div class="cooldown-pill" id="cooldownPill">Cierre consciente: quédate 15 s más</div>
+      <p style="font-size:0.82rem; margin-bottom:12px;">
+        No te pares de golpe. Mueve despacio los dedos, respira normal y nota cómo están tus hombros.
+      </p>
+      <div class="mood-grid" id="moodGrid">
+        <button class="mood-btn active" data-mood="Más calmado" type="button">Más calmado</button>
+        <button class="mood-btn" data-mood="Enfocado" type="button">Enfocado</button>
+        <button class="mood-btn" data-mood="Algo inquieto" type="button">Algo inquieto</button>
+        <button class="mood-btn" data-mood="Con sueño" type="button">Con sueño</button>
+      </div>
+      <button class="btn-start" id="btnFinishDone" type="button">Guardar y volver</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const PRESETS = {
+        box:    { label: 'Caja',         inhale: 4, hold: 4, exhale: 4, rest: 4 },
+        tri:    { label: 'Triángulo',    inhale: 4, hold: 4, exhale: 4, rest: 0 },
+        calm:   { label: 'Calma 4-7-8',  inhale: 4, hold: 7, exhale: 8, rest: 0 },
+        custom: { label: 'Personalizado' }
+      };
+
+      const PHASE_META = {
+        inhale: { name: 'Inhala',  hint: 'Por la nariz, suave',       color: '#64d2c6', freq: 396, vib: [45] },
+        hold:   { name: 'Retiene', hint: 'Pulmones llenos, sin tensar', color: '#8fb8ff', freq: 495, vib: [28, 65, 28] },
+        exhale: { name: 'Exhala',  hint: 'Suelta despacio el aire',   color: '#b39df5', freq: 297, vib: [70] },
+        rest:   { name: 'Vacío',   hint: 'Pausa antes de inhalar',    color: '#60738a', freq: 247.5, vib: [25] }
+      };
+
+      const STORAGE_SETTINGS = 'pulso_serena_settings_v1';
+      const STORAGE_HISTORY  = 'pulso_serena_history_v1';
+
+      const defaultSettings = {
+        durationMin: 5,
+        preset: 'box',
+        custom: { inhale: 4, hold: 4, exhale: 4, rest: 4 },
+        audio: true,
+        timbre: 'bowl',
+        volume: 65,
+        vibrate: true,
+        wakeLock: true
+      };
+
+      let settings = loadJSON(STORAGE_SETTINGS, defaultSettings);
+      settings = Object.assign({}, defaultSettings, settings, {
+        custom: Object.assign({}, defaultSettings.custom, settings.custom || {})
+      });
+      let history = loadJSON(STORAGE_HISTORY, []);
+      if (!Array.isArray(history)) history = [];
+
+      // Audio engine
+      let audioCtx = null;
+      let keepAliveNode = null;
+      let wakeLockSentinel = null;
+      let deferredInstallPrompt = null;
+
+      // Session state
+      let sessionActive = false;
+      let isPaused = false;
+      let rafId = null;
+      let countdownTimerId = null;
+      let cooldownTimerId = null;
+      let sessionStartPerf = 0;
+      let totalPausedMs = 0;
+      let pausedAtPerf = 0;
+      let totalDurationMs = 0;
+      let activePhases = [];
+      let cycleMs = 0;
+      let lastPhaseIdx = -1;
+      let lastCycleNum = 0;
+      let testQueueTimer = null;
+      let pendingSessionRecord = null;
+      let selectedMood = 'Más calmado';
+
+      // DOM elements
+      const $ = (id) => document.getElementById(id);
+      const swStatus = $('swStatus');
+      const swStatusText = $('swStatusText');
+      const installBanner = $('installBanner');
+      const btnInstall = $('btnInstall');
+      const envNote = $('envNote');
+
+      const durationChips = $('durationChips');
+      const durationSummary = $('durationSummary');
+      const minDisplay = $('minDisplay');
+      const minMinus = $('minMinus');
+      const minPlus = $('minPlus');
+
+      const presetGrid = $('presetGrid');
+      const patternLabel = $('patternLabel');
+      const phaseBars = $('phaseBars');
+      const customPhases = $('customPhases');
+      const cycleSummary = $('cycleSummary');
+
+      const toggleAudio = $('toggleAudio');
+      const timbreRow = $('timbreRow');
+      const volumeRange = $('volumeRange');
+      const volumeLabel = $('volumeLabel');
+      const toggleVibrate = $('toggleVibrate');
+      const toggleWake = $('toggleWake');
+      const btnTestSounds = $('btnTestSounds');
+      const btnStart = $('btnStart');
+
+      const statSessions = $('statSessions');
+      const statMinutes = $('statMinutes');
+      const statStreak = $('statStreak');
+      const historyList = $('historyList');
+      const btnClearHistory = $('btnClearHistory');
+
+      const sessionOverlay = $('sessionOverlay');
+      const sessionTimer = $('sessionTimer');
+      const cycleCounter = $('cycleCounter');
+      const btnDim = $('btnDim');
+      const dimCurtain = $('dimCurtain');
+      const dimDot = $('dimDot');
+      const orbMid = $('orbMid');
+      const orbCore = $('orbCore');
+      const phaseName = $('phaseName');
+      const phaseSecBig = $('phaseSecBig');
+      const phaseHint = $('phaseHint');
+      const btnPause = $('btnPause');
+      const btnEnd = $('btnEnd');
+
+      const finishView = $('finishView');
+      const finishSummary = $('finishSummary');
+      const cooldownPill = $('cooldownPill');
+      const moodGrid = $('moodGrid');
+      const btnFinishDone = $('btnFinishDone');
+
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function saveJSON(key, val) {
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+        } catch (e) {}
+      }
+
+      function getCurrentPattern() {
+        if (settings.preset === 'custom') {
+          return {
+            label: 'Personalizado',
+            inhale: Math.max(1, Number(settings.custom.inhale) || 4),
+            hold: Math.max(0, Number(settings.custom.hold) || 0),
+            exhale: Math.max(1, Number(settings.custom.exhale) || 4),
+            rest: Math.max(0, Number(settings.custom.rest) || 0)
+          };
+        }
+        return PRESETS[settings.preset] || PRESETS.box;
+      }
+
+      function buildActivePhases() {
+        const p = getCurrentPattern();
+        const list = [];
+        for (const key of ['inhale', 'hold', 'exhale', 'rest']) {
+          const sec = p[key];
+          if (sec > 0) {
+            list.push({ key, sec, ms: sec * 1000 });
+          }
+        }
+        return list;
+      }
+
+      function renderUI() {
+        durationSummary.textContent = settings.durationMin + ' min';
+        minDisplay.textContent = settings.durationMin + ' min';
+        durationChips.querySelectorAll('.chip').forEach((btn) => {
+          btn.classList.toggle('active', Number(btn.dataset.min) === settings.durationMin);
+        });
+
+        const pat = getCurrentPattern();
+        patternLabel.textContent = pat.label;
+        presetGrid.querySelectorAll('.preset-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.preset === settings.preset);
+        });
+
+        $('barInhale').textContent = pat.inhale + 's';
+        $('barHold').textContent = pat.hold > 0 ? pat.hold + 's' : '—';
+        $('barExhale').textContent = pat.exhale + 's';
+        $('barRest').textContent = pat.rest > 0 ? pat.rest + 's' : '—';
+
+        $('cInhale').textContent = settings.custom.inhale + ' s';
+        $('cHold').textContent = settings.custom.hold + ' s';
+        $('cExhale').textContent = settings.custom.exhale + ' s';
+        $('cRest').textContent = settings.custom.rest + ' s';
+        customPhases.classList.toggle('show', settings.preset === 'custom');
+
+        const totalCycleSec = pat.inhale + pat.hold + pat.exhale + pat.rest;
+        const estCycles = Math.max(1, Math.floor((settings.durationMin * 60) / totalCycleSec));
+        cycleSummary.textContent = `Un ciclo dura ${totalCycleSec} s · ~${estCycles} ciclos en ${settings.durationMin} min`;
+
+        toggleAudio.checked = !!settings.audio;
+        toggleVibrate.checked = !!settings.vibrate;
+        toggleWake.checked = !!settings.wakeLock;
+        volumeRange.value = settings.volume;
+        volumeLabel.textContent = settings.volume + '%';
+        timbreRow.querySelectorAll('.timbre-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.timbre === settings.timbre);
+        });
+
+        renderHistory();
+        saveJSON(STORAGE_SETTINGS, settings);
+      }
+
+      function computeStreak(items) {
+        if (!items.length) return 0;
+        const days = new Set(items.map((it) => {
+          const d = new Date(it.ts);
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }));
+        let streak = 0;
+        const cur = new Date();
+        cur.setHours(0, 0, 0, 0);
+        const keyOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        if (!days.has(keyOf(cur))) {
+          cur.setDate(cur.getDate() - 1);
+          if (!days.has(keyOf(cur))) return 0;
+        }
+        while (days.has(keyOf(cur))) {
+          streak += 1;
+          cur.setDate(cur.getDate() - 1);
+        }
+        return streak;
+      }
+
+      function renderHistory() {
+        statSessions.textContent = history.length;
+        const totalMin = history.reduce((acc, it) => acc + (Number(it.minutes) || 0), 0);
+        statMinutes.textContent = Math.round(totalMin);
+        statStreak.textContent = computeStreak(history);
+        btnClearHistory.style.display = history.length ? 'inline-block' : 'none';
+
+        if (!history.length) {
+          historyList.innerHTML = '<div class="history-empty">Aún no hay sesiones registradas. Todo se guarda solo en tu teléfono.</div>';
+          return;
+        }
+
+        const recent = history.slice(0, 15);
+        historyList.innerHTML = recent.map((it) => {
+          const dt = new Date(it.ts);
+          const dateStr = dt.toLocaleDateString('es-VE', { day: '2-digit', month: 'short' });
+          const timeStr = dt.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
+          const moodTxt = it.mood ? ` · ${escapeHtml(it.mood)}` : '';
+          return `
+            <div class="history-item">
+              <div>
+                <strong>${escapeHtml(it.pattern)} · ${it.minutes} min</strong>
+                <div class="meta">${dateStr}, ${timeStr} · ${it.cycles} ciclos${moodTxt}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, (c) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+      }
+
+      // Web Audio Synthesizer
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return null;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function startKeepAlive() {
+        const ctx = ensureAudio();
+        if (!ctx || keepAliveNode) return;
+        try {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = 18;
+          gain.gain.value = 0.00001;
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          keepAliveNode = { osc, gain };
+        } catch (e) {}
+      }
+
+      function stopKeepAlive() {
+        if (keepAliveNode) {
+          try { keepAliveNode.osc.stop(); keepAliveNode.osc.disconnect(); } catch (e) {}
+          try { keepAliveNode.gain.disconnect(); } catch (e) {}
+          keepAliveNode = null;
+        }
+      }
+
+      function playTone(freq, delaySec = 0, durationSec = 1.65, gainScale = 1) {
+        if (!settings.audio) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+
+        const now = ctx.currentTime + delaySec;
+        const vol = (settings.volume / 100) * 0.24 * gainScale;
+        const timbre = settings.timbre;
+
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.0001, now);
+        master.connect(ctx.destination);
+
+        if (timbre === 'bowl') {
+          const dur = Math.max(durationSec, 2.0);
+          master.gain.linearRampToValueAtTime(vol, now + 0.04);
+          master.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          const partials = [
+            { mult: 1.0,  amp: 0.72 },
+            { mult: 2.01, amp: 0.16 },
+            { mult: 2.756, amp: 0.09 }
+          ];
+          partials.forEach((p) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq * p.mult, now);
+            g.gain.setValueAtTime(p.amp, now);
+            osc.connect(g);
+            g.connect(master);
+            osc.start(now);
+            osc.stop(now + dur + 0.05);
+          });
+        } else if (timbre === 'bell') {
+          const dur = Math.max(durationSec, 1.3);
+          master.gain.linearRampToValueAtTime(vol * 0.95, now + 0.015);
+          master.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          [1.0, 1.5, 3.0].forEach((mult, idx) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = idx === 0 ? 'sine' : 'triangle';
+            osc.frequency.setValueAtTime(freq * mult, now);
+            g.gain.setValueAtTime(idx === 0 ? 0.75 : (idx === 1 ? 0.15 : 0.06), now);
+            osc.connect(g);
+            g.connect(master);
+            osc.start(now);
+            osc.stop(now + dur + 0.05);
+          });
+        } else {
+          // Ultra subtle pulse
+          const dur = 0.55;
+          master.gain.linearRampToValueAtTime(vol * 0.7, now + 0.03);
+          master.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          const osc = ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq * 0.85, now);
+          osc.frequency.exponentialRampToValueAtTime(freq, now + 0.08);
+          osc.connect(master);
+          osc.start(now);
+          osc.stop(now + dur + 0.04);
+        }
+      }
+
+      function cuePhase(phaseKey) {
+        const meta = PHASE_META[phaseKey];
+        if (!meta) return;
+        playTone(meta.freq, 0, phaseKey === 'hold' ? 1.2 : 1.75, phaseKey === 'rest' ? 0.72 : 1.0);
+        if (phaseKey === 'hold') {
+          // Second ultra-soft gentle shimmer to distinguish hold clearly from inhale
+          playTone(meta.freq * 1.25, 0.18, 0.9, 0.35);
+        }
+        if (settings.vibrate && navigator.vibrate) {
+          try { navigator.vibrate(meta.vib); } catch (e) {}
+        }
+      }
+
+      function playFinishChord() {
+        const notes = [261.63, 329.63, 392.0, 523.25];
+        notes.forEach((f, idx) => playTone(f, idx * 0.24, 2.8, 0.65));
+        if (settings.vibrate && navigator.vibrate) {
+          try { navigator.vibrate([85, 110, 85, 110, 180]); } catch (e) {}
+        }
+      }
+
+      // Wake Lock
+      async function requestWakeLock() {
+        if (!settings.wakeLock || !('wakeLock' in navigator)) return;
+        try {
+          if (wakeLockSentinel) return;
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+        } catch (e) {}
+      }
+
+      function releaseWakeLock() {
+        if (wakeLockSentinel) {
+          try { wakeLockSentinel.release(); } catch (e) {}
+          wakeLockSentinel = null;
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && sessionActive && !isPaused) {
+          ensureAudio();
+          requestWakeLock();
+        }
+      });
+
+      // UI Events
+      durationChips.addEventListener('click', (e) => {
+        const btn = e.target.closest('.chip');
+        if (!btn) return;
+        settings.durationMin = Number(btn.dataset.min);
+        renderUI();
+      });
+
+      minMinus.addEventListener('click', () => {
+        settings.durationMin = Math.max(1, settings.durationMin - 1);
+        renderUI();
+      });
+
+      minPlus.addEventListener('click', () => {
+        settings.durationMin = Math.min(60, settings.durationMin + 1);
+        renderUI();
+      });
+
+      presetGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('.preset-btn');
+        if (!btn) return;
+        settings.preset = btn.dataset.preset;
+        renderUI();
+      });
+
+      customPhases.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-p]');
+        if (!btn) return;
+        const p = btn.dataset.p;
+        const d = Number(btn.dataset.d);
+        const min = (p === 'inhale' || p === 'exhale') ? 2 : 0;
+        const max = p === 'exhale' ? 12 : 10;
+        settings.custom[p] = Math.min(max, Math.max(min, (settings.custom[p] || 0) + d));
+        renderUI();
+      });
+
+      phaseBars.addEventListener('click', (e) => {
+        const chip = e.target.closest('.phase-chip');
+        if (!chip) return;
+        const key = chip.dataset.phase;
+        ensureAudio();
+        cuePhase(key);
+        chip.classList.add('ping');
+        setTimeout(() => chip.classList.remove('ping'), 350);
+      });
+
+      toggleAudio.addEventListener('change', () => {
+        settings.audio = toggleAudio.checked;
+        saveJSON(STORAGE_SETTINGS, settings);
+      });
+
+      timbreRow.addEventListener('click', (e) => {
+        const btn = e.target.closest('.timbre-btn');
+        if (!btn) return;
+        settings.timbre = btn.dataset.timbre;
+        renderUI();
+        ensureAudio();
+        playTone(PHASE_META.inhale.freq, 0, 1.3, 0.9);
+      });
+
+      volumeRange.addEventListener('input', () => {
+        settings.volume = Number(volumeRange.value);
+        volumeLabel.textContent = settings.volume + '%';
+        saveJSON(STORAGE_SETTINGS, settings);
+      });
+
+      toggleVibrate.addEventListener('change', () => {
+        settings.vibrate = toggleVibrate.checked;
+        if (settings.vibrate && navigator.vibrate) {
+          try { navigator.vibrate([35]); } catch (e) {}
+        }
+        saveJSON(STORAGE_SETTINGS, settings);
+      });
+
+      toggleWake.addEventListener('change', () => {
+        settings.wakeLock = toggleWake.checked;
+        saveJSON(STORAGE_SETTINGS, settings);
+      });
+
+      btnTestSounds.addEventListener('click', () => {
+        if (testQueueTimer) {
+          clearTimeout(testQueueTimer);
+          testQueueTimer = null;
+        }
+        ensureAudio();
+        const phases = buildActivePhases();
+        let i = 0;
+        btnTestSounds.textContent = 'Reproduciendo secuencia...';
+        const step = () => {
+          if (i >= phases.length) {
+            btnTestSounds.textContent = 'Probar sonidos de cada fase';
+            return;
+          }
+          const key = phases[i].key;
+          const chip = phaseBars.querySelector(`[data-phase="${key}"]`);
+          if (chip) {
+            chip.classList.add('ping');
+            setTimeout(() => chip.classList.remove('ping'), 450);
+          }
+          cuePhase(key);
+          i += 1;
+          testQueueTimer = setTimeout(step, 1250);
+        };
+        step();
+      });
+
+      btnClearHistory.addEventListener('click', () => {
+        if (confirm('¿Borrar todo el historial local de sesiones?')) {
+          history = [];
+          saveJSON(STORAGE_HISTORY, history);
+          renderHistory();
+        }
+      });
+
+      // Session flow
+      function formatMMSS(ms) {
+        const s = Math.max(0, Math.ceil(ms / 1000));
+        const m = Math.floor(s / 60);
+        const rem = s % 60;
+        return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+      }
+
+      function applyOrbColor(hex) {
+        orbMid.style.borderColor = hex + '66';
+        orbCore.style.background = `radial-gradient(circle at 42% 38%, ${hex}78, ${hex}24 60%, ${hex}05)`;
+        orbCore.style.boxShadow = `0 0 65px ${hex}33`;
+        phaseName.style.color = hex;
+        dimDot.style.backgroundColor = hex;
+      }
+
+      function startSession() {
+        ensureAudio();
+        startKeepAlive();
+        activePhases = buildActivePhases();
+        cycleMs = activePhases.reduce((acc, p) => acc + p.ms, 0);
+        totalDurationMs = settings.durationMin * 60 * 1000;
+        sessionActive = true;
+        isPaused = false;
+        lastPhaseIdx = -1;
+        lastCycleNum = 0;
+        totalPausedMs = 0;
+        btnPause.textContent = 'Pausar';
+        dimCurtain.classList.remove('show');
+        sessionOverlay.classList.add('active');
+        requestWakeLock();
+
+        // Short 3-second settle countdown
+        let prep = 3;
+        sessionTimer.textContent = formatMMSS(totalDurationMs);
+        cycleCounter.textContent = 'Preparación';
+        phaseName.textContent = 'Prepárate';
+        phaseSecBig.textContent = prep;
+        phaseHint.textContent = 'Acomoda la espalda y relaja los hombros';
+        applyOrbColor('#64d2c6');
+        orbCore.style.transform = 'scale(0.66)';
+        orbMid.style.transform = 'scale(0.75)';
+
+        const runPrep = () => {
+          if (!sessionActive) return;
+          prep -= 1;
+          if (prep > 0) {
+            phaseSecBig.textContent = prep;
+            countdownTimerId = setTimeout(runPrep, 1000);
+          } else {
+            sessionStartPerf = performance.now();
+            tickSession();
+          }
+        };
+        countdownTimerId = setTimeout(runPrep, 1000);
+      }
+
+      function tickSession() {
+        if (!sessionActive) return;
+        if (isPaused) {
+          rafId = requestAnimationFrame(tickSession);
+          return;
+        }
+
+        const now = performance.now();
+        const elapsed = now - sessionStartPerf - totalPausedMs;
+
+        if (elapsed >= totalDurationMs) {
+          completeSession(elapsed);
+          return;
+        }
+
+        const remaining = totalDurationMs - elapsed;
+        sessionTimer.textContent = formatMMSS(remaining);
+
+        const cycleNum = Math.floor(elapsed / cycleMs) + 1;
+        const inCycleMs = elapsed % cycleMs;
+
+        let acc = 0;
+        let phaseIdx = 0;
+        let phaseElapsed = 0;
+        for (let i = 0; i < activePhases.length; i++) {
+          if (inCycleMs < acc + activePhases[i].ms) {
+            phaseIdx = i;
+            phaseElapsed = inCycleMs - acc;
+            break;
+          }
+          acc += activePhases[i].ms;
+        }
+
+        const phase = activePhases[phaseIdx];
+        const meta = PHASE_META[phase.key];
+        const phaseRemaining = phase.ms - phaseElapsed;
+        const progress = Math.min(1, Math.max(0, phaseElapsed / phase.ms));
+
+        if (phaseIdx !== lastPhaseIdx || cycleNum !== lastCycleNum) {
+          lastPhaseIdx = phaseIdx;
+          lastCycleNum = cycleNum;
+          cycleCounter.textContent = `Ciclo ${cycleNum}`;
+          phaseName.textContent = meta.name;
+          phaseHint.textContent = meta.hint;
+          applyOrbColor(meta.color);
+          cuePhase(phase.key);
+        }
+
+        phaseSecBig.textContent = Math.max(1, Math.ceil(phaseRemaining / 1000));
+
+        // Smooth organic breathing scale
+        let scaleCore = 0.62;
+        let scaleMid = 0.72;
+        const ease = 0.5 - 0.5 * Math.cos(Math.PI * progress);
+        if (phase.key === 'inhale') {
+          scaleCore = 0.60 + 0.44 * ease;
+          scaleMid = 0.72 + 0.34 * ease;
+        } else if (phase.key === 'hold') {
+          scaleCore = 1.04 + 0.025 * Math.sin(progress * Math.PI * 2);
+          scaleMid = 1.06;
+        } else if (phase.key === 'exhale') {
+          scaleCore = 1.04 - 0.44 * ease;
+          scaleMid = 1.06 - 0.34 * ease;
+        } else {
+          scaleCore = 0.60 - 0.015 * Math.sin(progress * Math.PI * 2);
+          scaleMid = 0.72;
+        }
+        orbCore.style.transform = `scale(${scaleCore.toFixed(4)})`;
+        orbMid.style.transform = `scale(${scaleMid.toFixed(4)})`;
+
+        rafId = requestAnimationFrame(tickSession);
+      }
+
+      function togglePause() {
+        if (!sessionActive || sessionStartPerf === 0) return;
+        isPaused = !isPaused;
+        if (isPaused) {
+          pausedAtPerf = performance.now();
+          btnPause.textContent = 'Continuar';
+          phaseHint.textContent = 'Sesión en pausa';
+          releaseWakeLock();
+        } else {
+          totalPausedMs += performance.now() - pausedAtPerf;
+          btnPause.textContent = 'Pausar';
+          const phase = activePhases[lastPhaseIdx];
+          if (phase) phaseHint.textContent = PHASE_META[phase.key].hint;
+          ensureAudio();
+          requestWakeLock();
+        }
+      }
+
+      function cleanupSession() {
+        sessionActive = false;
+        isPaused = false;
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        if (countdownTimerId) { clearTimeout(countdownTimerId); countdownTimerId = null; }
+        sessionStartPerf = 0;
+        dimCurtain.classList.remove('show');
+        sessionOverlay.classList.remove('active');
+        stopKeepAlive();
+        releaseWakeLock();
+      }
+
+      function endEarly() {
+        const elapsed = sessionStartPerf > 0
+          ? (isPaused ? pausedAtPerf : performance.now()) - sessionStartPerf - totalPausedMs
+          : 0;
+        if (elapsed >= 60000) {
+          const minsDone = Math.round((elapsed / 60000) * 10) / 10;
+          const cyclesDone = Math.max(1, Math.floor(elapsed / cycleMs));
+          cleanupSession();
+          openFinishScreen(minsDone, cyclesDone);
+        } else {
+          cleanupSession();
+        }
+      }
+
+      function completeSession(elapsedMs) {
+        const minsDone = settings.durationMin;
+        const cyclesDone = Math.max(1, Math.round(elapsedMs / cycleMs));
+        cleanupSession();
+        playFinishChord();
+        openFinishScreen(minsDone, cyclesDone);
+      }
+
+      function openFinishScreen(minsDone, cyclesDone) {
+        const pat = getCurrentPattern();
+        pendingSessionRecord = {
+          ts: Date.now(),
+          minutes: minsDone,
+          cycles: cyclesDone,
+          pattern: pat.label,
+          mood: 'Más calmado'
+        };
+        selectedMood = 'Más calmado';
+        moodGrid.querySelectorAll('.mood-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.mood === selectedMood);
+        });
+        finishSummary.textContent = `Completaste ${minsDone} min con ritmo ${pat.label} (${cyclesDone} ciclos).`;
+        finishView.classList.add('active');
+
+        if (cooldownTimerId) clearInterval(cooldownTimerId);
+        let cd = 15;
+        cooldownPill.textContent = `Cierre consciente: quédate ${cd} s más`;
+        cooldownTimerId = setInterval(() => {
+          cd -= 1;
+          if (cd > 0) {
+            cooldownPill.textContent = `Cierre consciente: quédate ${cd} s más`;
+          } else {
+            clearInterval(cooldownTimerId);
+            cooldownTimerId = null;
+            cooldownPill.textContent = 'Listo para volver poco a poco';
+          }
+        }, 1000);
+      }
+
+      btnStart.addEventListener('click', startSession);
+      btnPause.addEventListener('click', togglePause);
+      btnEnd.addEventListener('click', endEarly);
+
+      btnDim.addEventListener('click', () => {
+        dimCurtain.classList.add('show');
+      });
+
+      dimCurtain.addEventListener('click', () => {
+        dimCurtain.classList.remove('show');
+      });
+
+      moodGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('.mood-btn');
+        if (!btn) return;
+        selectedMood = btn.dataset.mood;
+        moodGrid.querySelectorAll('.mood-btn').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+      });
+
+      btnFinishDone.addEventListener('click', () => {
+        if (cooldownTimerId) { clearInterval(cooldownTimerId); cooldownTimerId = null; }
+        if (pendingSessionRecord) {
+          pendingSessionRecord.mood = selectedMood;
+          history.unshift(pendingSessionRecord);
+          history = history.slice(0, 200);
+          saveJSON(STORAGE_HISTORY, history);
+          pendingSessionRecord = null;
+        }
+        finishView.classList.remove('active');
+        renderHistory();
+      });
+
+      // PWA Install Prompt
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        installBanner.classList.add('show');
+      });
+
+      btnInstall.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice.catch(() => null);
+        if (choice && choice.outcome === 'accepted') {
+          installBanner.classList.remove('show');
+        }
+        deferredInstallPrompt = null;
+      });
+
+      window.addEventListener('appinstalled', () => {
+        installBanner.classList.remove('show');
+        swStatus.classList.add('ready');
+        swStatusText.textContent = 'Instalada';
+      });
+
+      // Register Service Worker
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const isSecureHost = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+
+      if (isStandalone) {
+        swStatus.classList.add('ready');
+        swStatusText.textContent = 'App offline';
+      }
+
+      if ('serviceWorker' in navigator && isSecureHost) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { scope: './' })
+            .then(() => {
+              if (!isStandalone) {
+                swStatus.classList.add('ready');
+                swStatusText.textContent = 'Offline listo';
+              }
+            })
+            .catch(() => {
+              swStatusText.textContent = 'Web';
+            });
+        });
+      } else if (location.protocol === 'file:') {
+        swStatusText.textContent = 'Local';
+        envNote.textContent = 'Estás abriendo el archivo localmente. Súbelo a HTTPS (GitHub Pages o Netlify Drop) para poder instalarlo como app offline.';
+      }
+
+      renderUI();
+    })();
+  </script>
+</body>
+</html>

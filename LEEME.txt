@@ -1,0 +1,21 @@
+Pulso Serena — Paquete PWA
+==========================
+
+Contenido:
+- index.html         App completa (HTML + CSS + JS sin dependencias externas)
+- manifest.json      Configuración para que Android la instale a pantalla completa
+- sw.js              Service Worker para que funcione sin internet (offline)
+- icon-192.png       Ícono 192x192
+- icon-512.png       Ícono 512x512
+- icon-maskable.png  Ícono adaptable para Android / HyperOS
+- icon.svg           Ícono vectorial
+
+Pasos rápidos:
+1. Sube todos estos archivos a un hosting HTTPS gratuito (por ejemplo GitHub Pages o Netlify Drop), dejando index.html en la raíz del sitio.
+2. Abre la URL https:// que te den desde Google Chrome en tu teléfono.
+3. Espera un segundo a que salga el aviso "Offline listo" arriba a la derecha.
+4. Toca "Instalar" dentro de la app (o el menú de 3 puntos de Chrome -> "Agregar a pantalla principal" / "Instalar app").
+5. Abre Pulso Serena desde tu pantalla de inicio. Ya funciona sin internet.
+
+Nota para Xiaomi / HyperOS:
+Si al meditar ves que se apaga la pantalla o se corta el sonido, revisa el ahorro de batería de Chrome (Ajustes -> Aplicaciones -> Chrome -> Ahorro de batería -> Sin restricciones).
